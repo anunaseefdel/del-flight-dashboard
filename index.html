@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEL Flight Operations</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d30;--panel2:#17253b;--line:#263750;--text:#edf4ff;--muted:#9fb0c8;--accent:#69a9ff;--green:#35c98a;--amber:#f3b64b;--red:#ff7272}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#08111e,#101c30);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1440px;margin:auto;padding:22px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:25px;margin:0;letter-spacing:.2px}.sub{color:var(--muted);margin-top:4px}.pill{border:1px solid #275c50;color:#8de5bd;background:#10372f;padding:6px 10px;border-radius:99px;font-size:12px}
+.toolbar,.panel,.stat{background:rgba(18,29,48,.94);border:1px solid var(--line);border-radius:15px}
+.toolbar{padding:12px;display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:15px}
+button,.btn{border:0;border-radius:9px;padding:10px 13px;background:var(--accent);color:#071321;font-weight:700;cursor:pointer}
+button.secondary{background:#243650;color:var(--text);border:1px solid #344963}button.danger{background:#4b2630;color:#ffdce0;border:1px solid #713744}
+input,select{background:#0c1728;color:var(--text);border:1px solid #344963;border-radius:8px;padding:10px;min-width:0}
+input::placeholder{color:#71849e}.grow{flex:1}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:15px}
+.stat{padding:15px}.num{font-size:27px;font-weight:800}.label{color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tab{background:transparent;border:1px solid var(--line);color:var(--muted)}.tab.active{background:#1d3a5c;color:#fff;border-color:#477bb4}
+.panel{padding:14px;margin-bottom:14px}.panelhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h2{font-size:16px;margin:0}.small{font-size:12px;color:var(--muted)}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:1100px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:#a9bdd7;font-size:11px;text-transform:uppercase;letter-spacing:.06em}td{font-size:13px}
+.status{display:inline-block;border-radius:99px;padding:4px 8px;font-size:11px;background:#263650;color:#d5e6ff}.status.Landed,.status.Departed,.status.Completed{background:#123c32;color:#8ce2ba}.status.Delayed{background:#49391d;color:#ffd17b}.status.Cancelled,.status.Diverted{background:#4b2630;color:#ffb5b5}
+.actions{display:flex;gap:6px}.actions button{padding:6px 8px;font-size:11px}
+.empty{text-align:center;padding:28px;color:var(--muted)}
+.modal{display:none;position:fixed;inset:0;background:#0009;z-index:10;overflow:auto;padding:20px}.modal.show{display:block}.dialog{max-width:760px;margin:3vh auto;background:#121d30;border:1px solid #3a506d;border-radius:16px;padding:18px}
+.formgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:11px;color:#a9bdd7}.field input,.field select,.field textarea{width:100%}.field textarea{background:#0c1728;color:var(--text);border:1px solid #344963;border-radius:8px;padding:10px;min-height:92px;resize:vertical;font:inherit}.wide{grid-column:1/-1}.check{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.remark-item{border:1px solid var(--line);background:#0e192a;border-radius:10px;padding:12px;margin:8px 0}.remark-meta{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-bottom:6px}.remark-text{white-space:pre-wrap;overflow-wrap:anywhere}.footer{color:#7f93ad;font-size:11px;margin:12px 2px}.sync{color:var(--muted);font-size:12px}
+@media(max-width:760px){.wrap{padding:14px}.stats{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.top h1{font-size:21px}}
+@media(max-width:440px){.formgrid{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><div><h1>DEL Flight Operations</h1><div class="sub">International arrivals & departures · Maintenance monitoring</div></div><span class="pill">DEL · IST (UTC+5:30)</span></div>
+ <div class="toolbar">
+  <input type="date" id="viewDate">
+  <input id="search" class="grow" placeholder="Search flight / registration / origin / destination">
+  <button id="addBtn">＋ Add flight</button><button class="secondary" id="masterBtn">Master list</button>
+  <button class="secondary" id="exportBtn">Export CSV</button><button class="secondary" id="importBtn">Import CSV</button><input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+ </div>
+ <div class="stats">
+  <div class="stat"><div class="num" id="total">0</div><div class="label">Flights today</div></div>
+  <div class="stat"><div class="num" id="arrivals">0</div><div class="label">Arrivals</div></div>
+  <div class="stat"><div class="num" id="departures">0</div><div class="label">Departures</div></div>
+  <div class="stat"><div class="num" id="attention">0</div><div class="label">Delayed / diverted</div></div>
+ </div>
+ <div class="tabs"><button class="tab active" data-tab="all">All movements</button><button class="tab" data-tab="arrival">Arrivals</button><button class="tab" data-tab="departure">Departures</button></div>
+ <section class="panel" id="dailyPanel">
+  <div class="panelhead"><div><h2 id="listTitle">Daily flight movements</h2><div class="small">Times shown in Delhi local time (IST)</div></div><div class="sync" id="syncState">Live feed not connected · manual entries enabled</div></div>
+  <div class="tablewrap"><table><thead><tr><th>Movement</th><th>Flight</th><th>Registration</th><th>Aircraft</th><th>Engine</th><th>FR24 reference</th><th>Origin</th><th>Destination</th><th>STA / STD</th><th>ETA / ETD</th><th>ATA / ATD</th><th>Status</th><th>Bay</th><th>Actions</th></tr></thead><tbody id="flightRows"></tbody></table></div>
+  <div class="empty" id="empty">No flights added for this date. Add flights or load them from your master list.</div>
+ </section>
+ <section class="panel" id="remarksPanel">
+  <div class="panelhead"><div><h2>Aircraft remarks log</h2><div class="small">Record defects, observations, handover notes or follow-up items against an aircraft.</div></div><span class="pill" id="remarkCount">0 remarks</span></div>
+  <form id="remarkForm">
+   <input type="hidden" id="remarkEditId">
+   <div class="formgrid">
+    <div class="field"><label>Remark date *</label><input id="remarkDate" type="date" required></div>
+    <div class="field"><label>Flight number</label><input id="remarkFlight" placeholder="e.g. AI 123"></div>
+    <div class="field"><label>Aircraft registration *</label><input id="remarkReg" required placeholder="e.g. VT-ABC"></div>
+    <div class="field wide"><label>Remarks *</label><textarea id="remarkText" required placeholder="Enter aircraft observation / defect / action taken / pending follow-up..."></textarea></div>
+   </div>
+   <div class="panelhead" style="margin-top:10px"><span class="small" id="remarkFormHint">Remarks are saved in this browser and can be edited or deleted later.</span><div class="actions"><button type="button" class="secondary" id="cancelRemarkEdit" style="display:none">Cancel edit</button><button type="submit" id="saveRemarkBtn">Save remark</button></div></div>
+  </form>
+  <div class="toolbar" style="margin:12px 0 8px"><input id="remarkSearch" class="grow" placeholder="Search remarks by registration, flight or text"></div>
+  <div id="remarksList"></div><div class="empty" id="remarksEmpty">No aircraft remarks saved yet.</div>
+ </section>
+ <section class="panel" id="masterPanel" style="display:none">
+  <div class="panelhead"><div><h2>Master flight list</h2><div class="small">Save regular flight numbers here, then add them to a selected day's roster.</div></div><button id="addMasterBtn">＋ Add master flight</button></div>
+  <div class="tablewrap"><table><thead><tr><th>Movement</th><th>Flight</th><th>Registration</th><th>Aircraft</th><th>Engine</th><th>FR24 reference</th><th>Origin</th><th>Destination</th><th>Recurring</th><th>Actions</th></tr></thead><tbody id="masterRows"></tbody></table></div>
+  <div class="empty" id="masterEmpty">No master flights saved yet.</div>
+ </section>
+ <section class="panel">
+  <div class="panelhead"><div><h2>Automatic update settings</h2><div class="small">Connect an authorised flight-data service through a secure backend.</div></div><span class="pill">Every 5 minutes</span></div>
+  <div class="formgrid">
+   <div class="field wide"><label>Backend sync URL (optional until API is configured)</label><input id="apiUrl" placeholder="https://your-company-server.example/api/del-flights"></div>
+   <div class="field"><label>Refresh interval</label><select id="interval"><option value="5">Every 5 minutes</option><option value="10">Every 10 minutes</option><option value="15">Every 15 minutes</option></select></div>
+   <div class="field"><label>&nbsp;</label><button id="saveSettings">Save settings</button></div>
+   <div class="field"><label>&nbsp;</label><button class="secondary" id="refreshNow">Refresh now</button></div>
+  </div>
+  <div class="footer">FR24 is used as a reference for registration and full aircraft type/subtype. Engine suggestions are derived from a limited dash-number cross-reference and must be verified against the aircraft records / approved technical data. This first version stores entries in this browser only. Automatic live updates and shared team access require a hosted backend plus licensed/authorised data access. Do not put API keys in this page.</div>
+ </section>
+ <div class="footer">Prototype v2 · Not an operational source of truth. Verify flight movements and bay assignments against GMR Delhi Airport / your authorised operations source before dispatching maintenance staff.</div>
+</div>
+<div class="modal" id="modal"><div class="dialog">
+ <div class="panelhead"><h2 id="formTitle">Add flight</h2><button class="secondary" id="closeModal">Close</button></div>
+ <form id="flightForm"><input type="hidden" id="editId"><div class="formgrid">
+  <div class="field"><label>Movement</label><select id="movement"><option value="Arrival">Arrival</option><option value="Departure">Departure</option></select></div>
+  <div class="field"><label>Flight number *</label><input id="flight" required placeholder="e.g. AI 123"></div>
+  <div class="field"><label>Aircraft registration</label><input id="reg" placeholder="e.g. VT-ABC"></div>
+  <div class="field"><label>Aircraft type / dash number (FR24)</label><input id="aircraft" placeholder="e.g. A320-214"></div>
+  <div class="field"><label>Engine type</label><input id="engine" placeholder="e.g. CFM56-5B4"></div>
+  <div class="field wide"><label>FR24 aircraft / flight reference</label><div class="small">Use the registration or flight number to open its Flightradar24 data page. Aircraft subtype is used for the engine cross-reference.</div></div>
+  <div class="field"><label>Origin *</label><input id="origin" required placeholder="Airport code / city"></div>
+  <div class="field"><label>Destination *</label><input id="destination" required placeholder="DEL or airport code"></div>
+  <div class="field"><label>STA / STD (IST)</label><input id="scheduled" type="time"></div>
+  <div class="field"><label>ETA / ETD (IST)</label><input id="estimated" type="time"></div>
+  <div class="field"><label>ATA / ATD (IST)</label><input id="actual" type="time"></div>
+  <div class="field"><label>Flight status</label><select id="status"><option>Scheduled</option><option>En route</option><option>Approaching</option><option>Landed</option><option>Departed</option><option>Delayed</option><option>Cancelled</option><option>Diverted</option><option>Completed</option></select></div>
+  <div class="field"><label>DEL bay number</label><input id="bay" placeholder="As published by GMR"></div>
+  <div class="field"><label>Flight date</label><input id="flightDate" type="date" required></div>
+  <div class="field"><label>Master list</label><label class="check"><input type="checkbox" id="saveMaster"> Save / update in master list</label></div>
+  <div class="field"><label>Repeat on daily roster</label><label class="check"><input type="checkbox" id="recurring"> Recurring flight</label></div>
+  <div class="field wide"><label>Notes</label><input id="notes" placeholder="Optional maintenance / operational note"></div>
+ </div><div class="panelhead" style="margin-top:16px"><span class="small">Leave unavailable live fields blank; don't estimate bay or actual times.</span><button type="submit">Save flight</button></div></form>
+</div></div>
+<script>
+const $=id=>document.getElementById(id), today=()=>new Date().toLocaleDateString('en-CA');
+let flights=JSON.parse(localStorage.getItem('del_flights')||'[]');
+let masters=JSON.parse(localStorage.getItem('del_masters')||'[]');
+let remarks=JSON.parse(localStorage.getItem('del_aircraft_remarks')||'[]');
+let settings=JSON.parse(localStorage.getItem('del_settings')||'{"url":"","interval":5}');
+let tab='all', masterMode=false, timer=null;
+$('viewDate').value=today();$('apiUrl').value=settings.url||'';$('interval').value=String(settings.interval||5);
+const persist=()=>{localStorage.setItem('del_flights',JSON.stringify(flights));localStorage.setItem('del_masters',JSON.stringify(masters));localStorage.setItem('del_aircraft_remarks',JSON.stringify(remarks));};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function openForm(item=null){$('flightForm').reset();$('editId').value=item?.id||'';$('formTitle').textContent=item?'Edit flight':'Add flight';
+$('flightDate').value=item?.date||$('viewDate').value||today();
+['movement','flight','reg','aircraft','engine','origin','destination','scheduled','estimated','actual','status','bay','notes'].forEach(k=>{if(item&&item[k]!=null)$(k).value=item[k]});
+$('saveMaster').checked=!!item?.saveMaster;$('recurring').checked=!!item?.recurring;$('modal').classList.add('show')}
+function closeForm(){$('modal').classList.remove('show')}
+$('addBtn').onclick=()=>openForm();$('addMasterBtn').onclick=()=>openForm({date:$('viewDate').value});
+$('closeModal').onclick=closeForm;
+// FR24 aircraft database reference: use registration when available, otherwise flight number.
+function fr24AircraftUrl(reg,flight){if(reg)return 'https://www.flightradar24.com/data/aircraft/'+encodeURIComponent(reg.toLowerCase());return 'https://www.flightradar24.com/data/flights/'+encodeURIComponent(String(flight||'').replace(/\s+/g,'').toLowerCase())}
+// Limited Airbus A320-family dash-number cross-reference. This is a suggestion only;
+// verify actual engine build/installation against aircraft records and approved data.
+const dashEngineMap={
+ 'A320-211':'CFM56-5A1','A320-212':'CFM56-5A3','A320-214':'CFM56-5B4','A320-215':'CFM56-5B5/P','A320-216':'CFM56-5B6/P',
+ 'A320-231':'V2500-A1','A320-232':'V2527-A5','A320-233':'V2527E-A5',
+ 'A320-251N':'LEAP-1A26','A320-252N':'LEAP-1A24','A320-271N':'PW1127G-JM','A320-272N':'PW1124G1-JM'
+};
+$('aircraft').addEventListener('input',()=>{let subtype=$('aircraft').value.toUpperCase().replace(/\s+/g,'');let engine=dashEngineMap[subtype];if(engine){$('engine').value=engine;$('engine').dataset.basis='Dash-number suggestion · verify';$('engine').title='Suggested from aircraft dash number; verify installed engine.'}});
+$('engine').addEventListener('input',()=>{$('engine').dataset.basis='Manual entry · verify'});
+$('flightForm').onsubmit=e=>{e.preventDefault();let id=$('editId').value||crypto.randomUUID();let x={id,date:$('flightDate').value};['movement','flight','reg','aircraft','engine','origin','destination','scheduled','estimated','actual','status','bay','notes'].forEach(k=>x[k]=$(k).value.trim());x.engineBasis=$('engine').dataset.basis||'Manual / unverified';x.saveMaster=$('saveMaster').checked;x.recurring=$('recurring').checked;
+let i=flights.findIndex(f=>f.id===id);if(i>=0)flights[i]=x;else flights.push(x);
+if(x.saveMaster){let m=masters.find(z=>z.flight.toUpperCase()===x.flight.toUpperCase()&&z.movement===x.movement);let master={...x,id:m?.id||crypto.randomUUID()};delete master.date;let mi=masters.findIndex(z=>z.id===master.id);if(mi>=0)masters[mi]=master;else masters.push(master)}
+persist();closeForm();render()};
+function resetRemarkForm(){
+ $('remarkForm').reset();$('remarkEditId').value='';$('remarkDate').value=$('viewDate').value||today();
+ $('saveRemarkBtn').textContent='Save remark';$('cancelRemarkEdit').style.display='none';$('remarkFormHint').textContent='Remarks are saved in this browser and can be edited or deleted later.';
+}
+function renderRemarks(){
+ let q=$('remarkSearch').value.trim().toLowerCase();
+ let list=[...remarks].sort((a,b)=>(b.updatedAt||b.createdAt||'').localeCompare(a.updatedAt||a.createdAt||''));
+ if(q)list=list.filter(r=>[r.date,r.flight,r.reg,r.text].join(' ').toLowerCase().includes(q));
+ $('remarkCount').textContent=remarks.length+' remark'+(remarks.length===1?'':'s');
+ $('remarksList').innerHTML=list.map(r=>`<div class="remark-item"><div class="remark-meta"><b>${esc(r.reg)}</b>${r.flight?`<span>Flight: ${esc(r.flight)}</span>`:''}<span>Date: ${esc(r.date)}</span><span>Saved: ${esc(new Date(r.updatedAt||r.createdAt).toLocaleString())}</span></div><div class="remark-text">${esc(r.text)}</div><div class="actions" style="margin-top:10px"><button class="secondary" onclick="editRemark('${r.id}')">Edit</button><button class="danger" onclick="deleteRemark('${r.id}')">Delete</button></div></div>`).join('');
+ $('remarksEmpty').style.display=list.length?'none':'block';
+}
+$('remarkForm').onsubmit=e=>{e.preventDefault();let id=$('remarkEditId').value||crypto.randomUUID();let old=remarks.find(r=>r.id===id);let now=new Date().toISOString();let item={id,date:$('remarkDate').value,flight:$('remarkFlight').value.trim(),reg:$('remarkReg').value.trim().toUpperCase(),text:$('remarkText').value.trim(),createdAt:old?.createdAt||now,updatedAt:now};let i=remarks.findIndex(r=>r.id===id);if(i>=0)remarks[i]=item;else remarks.push(item);persist();resetRemarkForm();renderRemarks();};
+$('cancelRemarkEdit').onclick=resetRemarkForm;$('remarkSearch').oninput=renderRemarks;
+window.editRemark=id=>{let r=remarks.find(x=>x.id===id);if(!r)return;$('remarkEditId').value=r.id;$('remarkDate').value=r.date;$('remarkFlight').value=r.flight||'';$('remarkReg').value=r.reg;$('remarkText').value=r.text;$('saveRemarkBtn').textContent='Update remark';$('cancelRemarkEdit').style.display='inline-block';$('remarkFormHint').textContent='Editing saved remark · update it or cancel.';$('remarksPanel').scrollIntoView({behavior:'smooth',block:'start'});};
+window.deleteRemark=id=>{if(confirm('Permanently delete this aircraft remark?')){remarks=remarks.filter(r=>r.id!==id);persist();if($('remarkEditId').value===id)resetRemarkForm();renderRemarks();}};
+function render(){let date=$('viewDate').value, q=$('search').value.toLowerCase();
+let rows=flights.filter(f=>f.date===date&&(tab==='all'||f.movement.toLowerCase()===tab)&&Object.values(f).join(' ').toLowerCase().includes(q));
+$('total').textContent=flights.filter(f=>f.date===date).length;$('arrivals').textContent=flights.filter(f=>f.date===date&&f.movement==='Arrival').length;$('departures').textContent=flights.filter(f=>f.date===date&&f.movement==='Departure').length;$('attention').textContent=flights.filter(f=>f.date===date&&['Delayed','Diverted'].includes(f.status)).length;
+$('flightRows').innerHTML=rows.map(f=>`<tr><td>${esc(f.movement)}</td><td><b>${esc(f.flight)}</b></td><td>${esc(f.reg)}</td><td>${esc(f.aircraft)}</td><td>${esc(f.engine)}<div class="small">${esc(f.engineBasis||'')}</div></td><td><a target="_blank" rel="noopener" href="${fr24AircraftUrl(f.reg,f.flight)}" style="color:#8fc1ff">Open FR24 ↗</a></td><td>${esc(f.origin)}</td><td>${esc(f.destination)}</td><td>${esc(f.scheduled)}</td><td>${esc(f.estimated)}</td><td>${esc(f.actual)}</td><td><span class="status ${esc(f.status)}">${esc(f.status)}</span></td><td>${esc(f.bay)}</td><td><div class="actions"><button class="secondary" onclick="editFlight('${f.id}')">Edit</button><button class="danger" onclick="deleteFlight('${f.id}')">Delete</button></div></td></tr>`).join('');
+$('empty').style.display=rows.length?'none':'block';$('listTitle').textContent=`${date} · ${tab==='all'?'All movements':tab+'s'}`;
+$('masterRows').innerHTML=masters.map(m=>`<tr><td>${esc(m.movement)}</td><td><b>${esc(m.flight)}</b></td><td>${esc(m.reg)}</td><td>${esc(m.aircraft)}</td><td>${esc(m.engine)}</td><td><a target="_blank" rel="noopener" href="${fr24AircraftUrl(m.reg,m.flight)}" style="color:#8fc1ff">Open FR24 ↗</a></td><td>${esc(m.origin)}</td><td>${esc(m.destination)}</td><td>${m.recurring?'Yes':'No'}</td><td><div class="actions"><button onclick="addFromMaster('${m.id}')">Add to date</button><button class="secondary" onclick="editMaster('${m.id}')">Edit</button><button class="danger" onclick="removeMaster('${m.id}')">Delete</button></div></td></tr>`).join('');
+$('masterEmpty').style.display=masters.length?'none':'block';renderRemarks()}
+window.editFlight=id=>{let f=flights.find(f=>f.id===id);openForm(f);$('engine').dataset.basis=f?.engineBasis||'Manual / unverified'};
+window.deleteFlight=id=>{if(confirm('Delete this flight entry?')){flights=flights.filter(f=>f.id!==id);persist();render()}};
+window.addFromMaster=id=>{let m=masters.find(x=>x.id===id);if(!m)return;let x={...m,id:crypto.randomUUID(),date:$('viewDate').value,scheduled:'',estimated:'',actual:'',bay:'',status:'Scheduled'};flights.push(x);persist();render()};
+window.editMaster=id=>{let m=masters.find(x=>x.id===id);openForm({...m,date:$('viewDate').value,saveMaster:true});$('engine').dataset.basis=m?.engineBasis||'Manual / unverified'};
+window.removeMaster=id=>{if(confirm('Remove from master list?')){masters=masters.filter(x=>x.id!==id);persist();render()}};
+$('viewDate').onchange=render;$('search').oninput=render;
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));render()});
+$('masterBtn').onclick=()=>{masterMode=!masterMode;$('dailyPanel').style.display=masterMode?'none':'block';$('masterPanel').style.display=masterMode?'block':'none';$('masterBtn').textContent=masterMode?'Daily flights':'Master list'};
+$('saveSettings').onclick=()=>{settings={url:$('apiUrl').value.trim(),interval:Number($('interval').value)};localStorage.setItem('del_settings',JSON.stringify(settings));startTimer();setSync(settings.url?'Backend configured · awaiting successful sync':'Live feed not connected · manual entries enabled')};
+function setSync(s){$('syncState').textContent=s}
+async function refresh(){if(!settings.url){setSync('Live feed not connected · manual entries enabled');return}
+try{setSync('Checking authorised feed…');let r=await fetch(settings.url,{headers:{'Accept':'application/json'}});if(!r.ok)throw new Error('HTTP '+r.status);let data=await r.json();let incoming=Array.isArray(data)?data:data.flights;if(!Array.isArray(incoming))throw new Error('Expected JSON array or {flights: []}');
+incoming.forEach(a=>{if(!a.flight||!a.movement||!a.date)return;let old=flights.find(f=>f.date===a.date&&f.flight.toUpperCase()===String(a.flight).toUpperCase()&&f.movement===a.movement);let clean={...old,...a,id:old?.id||crypto.randomUUID()};let idx=flights.findIndex(f=>f.id===clean.id);if(idx>=0)flights[idx]=clean;else flights.push(clean)});
+persist();render();setSync('Last successful sync: '+new Date().toLocaleTimeString()+' · '+incoming.length+' records')
+}catch(e){setSync('Sync failed: '+e.message+' · showing saved data')}}
+function startTimer(){if(timer)clearInterval(timer);timer=setInterval(refresh,(settings.interval||5)*60000)}
+$('refreshNow').onclick=refresh;startTimer();
+const fields=['date','movement','flight','reg','aircraft','engine','engineBasis','origin','destination','scheduled','estimated','actual','status','bay','notes','recurring'];
+$('exportBtn').onclick=()=>{let data=flights;let head=fields.join(',');let body=data.map(f=>fields.map(k=>'"'+String(f[k]??'').replace(/"/g,'""')+'"').join(',')).join('\n');let blob=new Blob([head+'\n'+body],{type:'text/csv'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='DEL_flights.csv';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('csvFile').click();
+$('csvFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;let lines=(await file.text()).split(/\r?\n/).filter(Boolean);let headers=lines.shift().split(',').map(x=>x.trim());for(let line of lines){let vals=line.match(/("([^"]|"")*"|[^,]*)(,|$)/g)||[];vals=vals.map(v=>v.replace(/,$/,'').replace(/^"|"$/g,'').replace(/""/g,'"'));let obj={};headers.forEach((h,i)=>obj[h]=vals[i]||'');if(obj.flight&&obj.date){obj.id=crypto.randomUUID();flights.push(obj)}}persist();render();e.target.value='';alert('CSV imported. Please review the imported entries.')};
+resetRemarkForm();render();
+</script>
+</body></html>
